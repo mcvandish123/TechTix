@@ -20,6 +20,15 @@ import {
   Table as TableType
 } from '@tanstack/react-table';
 
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from '@/components/DropdownMenu';
+
 interface TableContentProps<TData> {
   table: TableType<TData>;
   data: TData[];
@@ -82,16 +91,19 @@ function TableContent<TData>({ table, colCount, data, loading, noDataText }: Tab
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data?: TData[];
+  filterColumnId?: string;
+  filterPlaceholder?: string;
   noDataText?: string;
   loading?: boolean;
 }
 
-export function DataTable<TData, TValue>({ columns, data, noDataText, loading = false }: DataTableProps<TData, TValue>) {
+export function DataTable<TData, TValue>({ columns, data, noDataText, loading = false, filterColumnId, filterPlaceholder }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = useState({});
   const tableData = useMemo(() => data || [], [data]);
+  const [filterType, setFilterType] = useState<string>(filterColumnId ?? 'email')
 
   const table = useReactTable({
     data: tableData,
@@ -137,16 +149,25 @@ export function DataTable<TData, TValue>({ columns, data, noDataText, loading = 
             })}
         </DropdownMenuContent>
       </DropdownMenu> */}
-      <div className="flex items-center py-4 justify-between">
+      <div className="flex items-center py-4 gap-4">
+        <DropdownMenu>
+          <DropdownMenuTrigger className="inline-flex items-center justify-center rounded-md border px-3 py-2 text-sm">
+            {filterType === 'email' ? 'Email' : 'Organization'}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem onSelect={() => setFilterType('organization')}>Organization</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setFilterType('email')}>Email</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <Input
           autoComplete="off"
           type="search"
-          placeholder="Filter emails..."
-          value={(table.getColumn('email')?.getFilterValue() as string) ?? ''}
-          onChange={(event: ChangeEvent<HTMLInputElement>) => table.getColumn('email')?.setFilterValue(event.target.value)}
+          placeholder={`Filter ${filterType}...`}
+          value={(table.getColumn(filterType)?.getFilterValue() as string) ?? ''}
+          onChange={(event: ChangeEvent<HTMLInputElement>) => table.getColumn(filterType)?.setFilterValue(event.target.value)}
           className={cn('max-w-[160px]', !tableData.length && 'hidden')}
         />
-        <p className={cn((loading || !tableData.length) && 'hidden')}>
+        <p className={cn('ml-auto', (loading || !tableData.length) && 'hidden')}>
           {table.getFilteredSelectedRowModel().rows.length} of {table.getFilteredRowModel().rows.length} row(s) selected.
         </p>
       </div>
